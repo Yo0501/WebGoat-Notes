@@ -28,13 +28,13 @@
 
 ---
 
-## 實戰題目解析
+## 題目
 
 ### 第四題：低熵值安全提問字典爆破（Security Questions）
 
-* **題目目標**：在不知道安全問題答案的情況下，透過暴力猜解取出 `tom`、`admin` 或 `larry` 其中任一帳號的密碼。
-* **漏洞原理**：安全問題固定為 `"What is your favorite color?"`（答案集合極小），且後端完全沒有防爆破鎖定機制。
-* **實戰步驟**：
+* **目標**：在不知道安全問題答案的情況下，透過暴力猜解取出 `tom`、`admin` 或 `larry` 其中任一帳號的密碼。
+* **原理**：安全問題固定為 `"What is your favorite color?"`（答案集合極小），且後端完全沒有防爆破鎖定機制。
+* **做法**：
   1. 攔截 `POST /WebGoat/PasswordReset/questions` 送入 **Intruder**（`Ctrl + I`）。
   2. 保持 `Sniper attack` 模式，在 Request Body（`username=tom&securityQuestion=blue`）反白選取 `blue` 並點擊 **`Add §`** 標記為 `§blue§`。
   3. 切換至右側 **`$ Payloads`** 面板，點擊 **`Paste`** 批量貼入一行一個的常見英文顏色單字，點擊 **`Start attack`** 執行爆破。
@@ -44,9 +44,9 @@
 
 ### 第六題：Host 標頭投毒與重設連結劫持（Host Header Poisoning）
 
-* **題目目標**：劫持 `tom@webgoat-cloud.org` 的密碼重設連結，修改 Tom 的密碼並登入接管帳號。
-* **漏洞原理**：後端直接讀取 HTTP 請求的 `Host` 標頭拼接重設網址；攻擊者無需架設假網站或誘騙受害者輸入密碼，只要受害者點擊信中連結，瀏覽器就會自動發送帶著真實一次性 Token 的 `GET` 請求至監聽端。
-* **實戰步驟與環境除錯**：
+* **目標**：劫持 `tom@webgoat-cloud.org` 的密碼重設連結，修改 Tom 的密碼並登入接管帳號。
+* **原理**：後端直接讀取 HTTP 請求的 `Host` 標頭拼接重設網址；攻擊者無需架設假網站或誘騙受害者輸入密碼，只要受害者點擊信中連結，瀏覽器就會自動發送帶著真實一次性 Token 的 `GET` 請求至監聽端。
+* **做法**：
   1. 替 `tom@webgoat-cloud.org` 申請忘記密碼，攔截 `POST /WebGoat/PasswordReset/ForgotPassword/create-password-reset-link` 送入 **Repeater**。
   2. **網路與協定除錯要點**：
      * 跨容器連向宿主機 WSL 網卡（`172.24.x.x` / `172.23.0.1`）易受防火牆阻擋；而填入含底線的容器名稱 `webgoat_lab:8000` 會違反 HTTP/1.1 規範遭 Tomcat 直接拒絕（`400 Bad Request`）。
