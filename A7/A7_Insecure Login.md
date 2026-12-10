@@ -31,7 +31,7 @@
 
 ---
 
-## 實戰題目解析
+## 題目
 
 ### 第二題：明文傳輸憑證側錄（HTTP Plaintext Interception）
 
