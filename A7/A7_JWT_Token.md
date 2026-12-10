@@ -285,3 +285,160 @@ forged_token = f"{new_h_b64}.{new_p_b64}.{b64url_encode(sig)}"
 
 print(f"\n[+] 偽造完成的 Tom Token:\n\n{forged_token}\n")
 ```
+
+
+---
+
+## 進階實戰復盤與底層原理補充
+
+### 補充篇一：第 13 關
+
+#### 1. 漏洞成因與三步攻擊鏈
+
+這關模擬了一個真實的企業級權限驗證缺陷：後端在處理權杖換發請求（`/newToken`）時，**僅驗證「傳入的 `refresh_token` 是否合法且未過期」，卻沒有核對這把 `refresh_token` 與標頭裡 `access_token` 的使用者身分是否一致**（缺乏雙權杖所有權綁定）。
+
+1. **取得自己的合法憑證**：從 Burp Suite 歷史紀錄的 `/login` 回應中，撈出自己帳號（Jerry）合法的 `refresh_token`。
+2. **跨帳號混搭換發**：呼叫 `/newToken`，標頭（`Authorization`）放入「外洩日誌中 Tom 已過期的 `access_token`」，主體（Body）放入「Jerry 有效的 `refresh_token`」。後端未比對身分，直接核發了一張屬於 Tom 的全新 `access_token`。
+3. **冒充身分結帳**：將這張剛換發的 Tom 新憑證放進標頭呼叫 `/checkout`，成功以 Tom 身分完成結帳。
+
+---
+
+#### 2. 第 13 關四大實戰踩坑復盤（除錯筆記）
+
+* **坑 1：開空白分頁手寫封包導致 `302` 跳轉登入頁**
+  * **原因**：手動建立的請求漏掉了登入 WebGoat 靶場的憑證（`Cookie: JSESSIONID=...`），或抄寫時看錯字元，導致伺服器將請求視為未登入訪客並導回 `/login`。
+  * **解法**：永遠從 `Proxy -> HTTP history` 對現成請求按右鍵 **Send to Repeater**，直接沿用最新的 `JSESSIONID`。
+* **坑 2：手動登入 Jerry 回傳 `401 Unauthorized`**
+  * **原因**：靶場每次重啟都會為 Jerry 隨機生成一組 UUID 密碼，無法靠猜測登入，必須直接從歷史紀錄中網頁自動登入的 `/login` 回應裡提取現成的 `refresh_token`。
+* **坑 3：清空 Body 卻沒改 `Content-Length` 導致 `Send` 卡死**
+  * **原因**：把 JSON 刪除後，標頭仍留著 `Content-Length: 41`。伺服器收到標頭後，會以為後面還有 41 Bytes 資料正在傳輸，於是陷入死等逾時。
+  * **解法**：清空 Body 時，必須同步將 `Content-Length` 改為 `0`。
+* **坑 4：HTTP 標頭結尾少一個換行符導致卡死**
+  * **原因**：HTTP 協定規定標頭區塊結束與 Body 之間必須有**連續兩個換行符（`\r\n\r\n`）**（即一行完整空行）。刪除 Body 時若把多餘的換行一併刪掉，伺服器會以為標頭尚未傳完而持續等待。
+  * **解法**：在最後一行標頭末尾連續按**兩下 Enter**（第一下換行、第二下留出完整空行），確認狀態列警告消失再點擊 `Send`。
+
+---
+
+#### 3. Repeater 可以完全取代 Proxy 攔截改包嗎？
+
+**結論：完全不行。兩者是「捕獲器」與「實驗室」的互補關係，缺一不可。**
+
+| 比較維度 | Proxy（攔截改包） | Repeater（重放測試） |
+| :--- | :--- | :--- |
+| **主要定位** | **流量捕獲與即時竄改**（守門員） | **單點請求複製與反覆測試**（實驗室） |
+| **資料來源** | 直接攔截瀏覽器發出的第一手真實流量 | 無法憑空生出流量，**必須先靠 Proxy 抓到封包**再送過來 |
+| **對瀏覽器畫面的影響** | **有影響**：修改後放行，伺服器回應會直接傳回瀏覽器，觸發畫面跳轉、寫入新 Cookie 或更新前端狀態 | **無影響**：所有收發都在 Burp 內部完成，瀏覽器畫面不會跟著動 |
+| **核心不可取代性** | 當你需要「繞過前端 JS 驗證並讓網頁流程繼續往下走」，或「讓伺服器回應寫入瀏覽器 Cookie」時，非用 Proxy 不可 | 當你需要「針對同一個 API 反覆微調參數、測試注入、或手動串接多步驟 API」時，用 Repeater 效率最高 |
+
+> **實戰標準工作流**：先開 **Proxy**（通常開 `HTTP history` 紀錄即可，需要卡住前端時才開 `Intercept`）把正常操作走一遍，抓到關鍵封包後立刻丟進 **Repeater** 做各種變形測試；若測出需要寫入瀏覽器 Cookie 的漏洞，最後再切回 **Proxy Intercept** 攔截一次讓瀏覽器接手狀態。
+
+---
+
+### 補充篇二：第 18 關
+
+#### 1. 第 18 關關鍵除錯點回顧
+
+* **SQL 註解與單引號閉合問題**：一開始使用 `webgoat_key' UNION SELECT ... --` 回傳 `500` 錯誤，是因為 HSQLDB 資料庫的 `--` 註解後方必須留空格，且若原查詢條件包含括號或額外條件，直接註解後半段容易導致語法不完整。改用 `WHERE '1'='1` 利用系統表完整閉合原 SQL 單引號後，查詢才穩定回傳。
+* **資料庫密鑰的編碼格式（Base64 解碼）**：錯誤堆疊顯示 `SecretKeySpec.<init>: Missing argument`，代表後端程式執行了 `Base64.getDecoder().decode(dbResult)` 的邏輯。資料庫裡儲存的並非明文密碼，而是 Base64 字串，因此 `UNION SELECT` 必須注入編碼後的 `'MTIzNDU2'`，本地端則使用解碼後的明文 `123456` 簽章，兩邊位元組才會一致。
+
+---
+
+#### 2. `kid` SQL 注入的三大底層原理 Q&A
+
+##### Q1：為什麼不用 `INSERT` 新增一筆密鑰，而是用 `SELECT`「憑空生出」資料？
+在 SQL 中，`SELECT` 不只能從資料表撈取既有紀錄，也可以**直接回傳寫死在語法裡的常數**（例如 `SELECT 'MTIzNDU2';`）。不採用 `INSERT` 的原因有兩點：
+1. **多語句執行限制**：Java 後端用來查詢金鑰的 JDBC `executeQuery()` 函式先天禁止一次執行兩條以分號分隔的指令（`SELECT ...; INSERT INTO ...`），強行寫入會直接拋出異常。
+2. **控制回傳值即可騙過驗證**：Java 程式只管向資料庫索取「查詢結果的第一格字串」，無法分辨該字串是原本存在資料表裡的，還是透過 `UNION SELECT` 動態塞進結果集的。
+
+##### Q2：三方資料流向釐清——資料庫是把常數回傳給「驗票員」，不是「攻擊者」
+在一般的資料竊取型 SQL 注入中，攻擊者想把資料表內容偷出來給自己看；但在 JWT 認證繞過中，場上有三個角色，資料庫回傳的對象是中間的 Java 後端程式：
+
+```text
+  [ 你 (偽造者) ] ──(1) 送出帶 SQLi 的假 Tom Token ──▶ [ Java 後端 (驗票員) ]
+                                                              │          ▲
+                                              (2) 問：這把 kid 的密碼是？ │ (3) 答：是 123456！
+                                                              ▼          │
+                                                      [ 資料庫 (保險箱) ]
+```
+
+1. **本地先造假**：攻擊者用密碼 `123456` 替 Tom 簽出一張假 Token，並在 `kid` 寫入注入語法。
+2. **後端向資料庫索取正解**：Java 驗票員收到 Token 後，根據 `kid` 去資料庫查詢對應的驗證密鑰。
+3. **資料庫被騙並將常數回傳給 Java**：注入生效後，資料庫將 `'MTIzNDU2'`（`123456` 的 Base64）作為查詢結果回傳給 Java 程式。Java 拿著這把剛收到的 `123456` 核對假 Token 簽章，發現完全吻合便直接放行。
+
+##### Q3：為什麼語法末尾少了一個單引號？`INFORMATION_SCHEMA.SYSTEM_USERS` 又是什麼？
+* **刻意留給後端程式碼閉合的單引號**：單獨看 `zzz' UNION SELECT 'MTIzNDU2' FROM INFORMATION_SCHEMA.SYSTEM_USERS WHERE '1'='1` 確實少了最後一個單引號，這是為了與後端原本的 Java 字串拼接完全閉合：
+
+```java
+// 後端原本寫死的查詢邏輯
+String sql = "SELECT secret_key FROM jwt_keys WHERE kid = '" + userInput + "'";
+```
+
+```sql
+-- 注入 kid 後實際執行的完整合法 SQL（注意末尾由 Java 程式碼補上的結尾單引號）
+SELECT secret_key FROM jwt_keys WHERE kid = 'zzz'
+UNION
+SELECT 'MTIzNDU2' FROM INFORMATION_SCHEMA.SYSTEM_USERS WHERE '1'='1'
+```
+
+* **借用內建系統表滿足 `FROM` 語法規範**：`INFORMATION_SCHEMA.SYSTEM_USERS` 並非檔案路徑，而是資料庫的「結構名稱.資料表名稱（`Schema.Table`）」。WebGoat 內建的 **HSQLDB** 規定每個 `SELECT` 後面都必須接 `FROM <真實存在的資料表>`。由於我們查詢的是固定常數 `'MTIzNDU2'`，不需要猜測業務資料表或欄位名稱，只需直接借用 HSQLDB 出廠即內建的系統管理表 `INFORMATION_SCHEMA.SYSTEM_USERS` 作為語法跳板即可。
+
+---
+
+#### 3. 黑箱實戰方法論（一）：如何判斷 `kid` 是「路徑遍歷」還是「SQL 注入」？
+
+在無原始碼的黑箱測試中，可依照以下**四階段漏斗探測法**鎖定攻擊方向：
+
+##### 階段 1：從 `kid` 原始命名看架構線索（靜態判斷）
+* **偏檔案系統（優先測路徑遍歷）**：帶有副檔名或路徑分隔符，例如 `keys/jwt_prod.pem`、`rsa_public.key`、`./certs/2026.pub`。
+* **偏資料庫或鍵值快取（優先測 SQL 注入）**：純英數字代號、流水號或 UUID，例如 `webgoat_key`、`key_v2`、`1042`、`550e8400-e29b-41d4...`。
+
+##### 階段 2：單字元破壞性探測（利用報錯訊息現形）
+保持 Payload 與簽章不動，僅針對 `kid` 塞入特殊字元送出請求，觀察伺服器的 HTTP 狀態碼與錯誤細節：
+
+| 探測輸入（修改 `kid`） | 預期觸發的後端行為 | 若出現以下特徵即鎖定該方向 |
+| :--- | :--- | :--- |
+| **`webgoat_key'`**（單引號） | 破壞 SQL 查詢字串邊界 | 回傳 `500` 且夾帶 `SQLSyntaxErrorException`、`JDBC`、`PostgreSQL`、`MySQL` 等資料庫字眼 $\rightarrow$ **確認為 SQL 注入**。 |
+| **`../../../../nonexistent`**（非法路徑） | 觸發作業系統跨目錄讀檔 | 回傳 `500` 且夾帶 `FileNotFoundException`、`No such file or directory`、`ENOENT` $\rightarrow$ **確認為路徑遍歷**。 |
+
+##### 階段 3：無報錯環境的盲測對比（Blind Probing）
+若伺服器隱藏所有報錯細節（一律回傳 `401 Unauthorized`），則改用行為差異進行盲測：
+1. **直接盲測 `/dev/null`（成本最低）**：在本地使用「空字串 `""`」重新簽章，並將 `kid` 設為多層 `../../../../../../dev/null` 送出。若直接驗證通過，代表後端確實將 `kid` 當作檔案路徑讀取。
+2. **布林條件盲注（Boolean-based SQLi）**：保留原本合法的 Token 簽章（不改 Payload），僅將 `kid` 改為兩組對照組送出：
+   * **對照組 A（恆真條件）**：`webgoat_key' AND '1'='1`
+   * **對照組 B（恆假條件）**：`webgoat_key' AND '1'='2`
+   * **判斷標準**：若**對照組 A 驗證通過（`200 OK`）**，而**對照組 B 驗證失敗（`401` 或 `500`）**，即可確認 `kid` 正在資料庫的 `WHERE` 子句中執行。
+
+##### 階段 4：確認密鑰編碼格式（明文 vs Base64 vs Hex）
+確認存在 SQL 注入後，若直接注入明文 `'123456'` 失敗，代表後端對資料庫撈出的欄位做了轉碼處理，實戰中依序測試三種常見儲存格式即可：
+1. **純明文**：`UNION SELECT '123456'`（本地用 `123456` 簽章）
+2. **Base64 編碼**（Java / Spring 框架最常見）：`UNION SELECT 'MTIzNDU2'`（本地用 `123456` 簽章）
+3. **Hex 十六進位編碼**：`UNION SELECT '313233343536'`（本地用 `123456` 簽章）
+
+---
+
+#### 4. 黑箱實戰方法論（二）：黑箱環境下的資料庫指紋識別（Database Fingerprinting）
+
+滲透測試時無需盲猜數十種 SQL 語法，通常只需 **2 到 4 個探測請求**即可精準辨識後端資料庫種類：
+
+1. **報錯資訊洩漏（最快、零成本）**：輸入單引號 `'` 後若觸發錯誤回顯，可直接從關鍵字辨識：
+   * **MySQL / MariaDB**：`You have an error in your SQL syntax; check the manual that corresponds to your MySQL...`
+   * **PostgreSQL**：`ERROR: syntax error at or near ...` 或 `PSQLException`
+   * **MSSQL**：`Unclosed quotation mark after the character string`
+   * **Oracle**：`ORA-00933: SQL command not properly ended`
+   * **HSQLDB / H2**：堆疊資訊出現 `org.hsqldb.jdbc` 或 `org.h2.jdbc`
+2. **技術棧反推（縮小射程）**：依據 HTTP 回應標頭（`Server`、`X-Powered-By`）或網址副檔名初步判斷：
+   * **PHP 網站**（WordPress、Laravel）$\rightarrow$ 高機率為 **MySQL / MariaDB**。
+   * **ASP.NET / IIS**（`.aspx`）$\rightarrow$ 幾乎為 **MSSQL**。
+   * **大型企業 Java / 金融系統** $\rightarrow$ 優先測試 **Oracle** 或 **PostgreSQL**。
+   * **單體式 Java 教學靶場 / 嵌入式測試環境** $\rightarrow$ 優先測試 **HSQLDB** 或 **H2**。
+3. **專屬語法差異探測（3 個試探封包定案）**：
+
+| 資料庫類型 | 是否可省略 `FROM`？ | 專屬系統空表（Dummy Table） | 專屬版本查詢函數（最常用指紋） |
+| :--- | :--- | :--- | :--- |
+| **MySQL / MariaDB** | 可以（`SELECT 'abc'`） | 不需要（或可用 `FROM dual`） | `SELECT @@version` |
+| **PostgreSQL** | 可以（`SELECT 'abc'`） | 不需要 | `SELECT version()` |
+| **MSSQL** | 可以（`SELECT 'abc'`） | 不需要 | `SELECT @@version` |
+| **Oracle** | **必須加 `FROM`** | `FROM dual` | `SELECT banner FROM v$version` |
+| **HSQLDB** | **必須加 `FROM`** | `FROM INFORMATION_SCHEMA.SYSTEM_USERS` | `SELECT database_version() FROM INFORMATION_SCHEMA.SYSTEM_USERS` |
+
+* **實戰測試順序**：先發送不帶 `FROM` 的 `UNION SELECT 'MTIzNDU2' -- `；若報錯再依序補上 `FROM dual`（測 Oracle / MySQL）與 `FROM INFORMATION_SCHEMA.SYSTEM_USERS`（測 HSQLDB）。在一般滲透測試場景中，亦可將 Burp Suite 側錄的請求存檔後交由自動化工具 **`sqlmap`**，透過其內建指紋決策樹在數秒內自動辨識後端 DBMS 類型。
