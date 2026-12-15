@@ -12,3 +12,46 @@
 * **資安三大核心（CIA Triad）**：
   * **機密性（Confidentiality）**、**完整性（Integrity）**、**可用性（Availability）**。
   * 一旦發生嚴重的 SQL 注入漏洞，攻擊者可能同時破壞這三大核心防線。
+
+## 1-2 什麼是 SQL（關聯式資料庫語言概述）
+* **SQL 定義**：SQL（Structured Query Language）是一種標準化程式語言，專門用來管理關聯式資料庫（RDBMS）並對其中的資料執行各種操作。
+* **資料庫結構階層**：
+  * **Database（資料庫）** $\rightarrow$ 包含多張 **Tables（資料表）**。
+  * **Row（列）**：代表資料表中的一筆完整紀錄（例如：一位員工的資料）。
+  * **Column（欄）**：代表資料表中的各項屬性欄位（例如：姓名、部門、薪資）。
+  * **Index（索引）**：可針對特定欄位建立索引，以提高資料查詢的效率。
+> 本頁僅為觀念介紹，無實作練習題（可嘗試利用 SQL 三大類指令操作資料庫）。
+
+## 1-3 DML 語法詳解（資料操作指令）
+* **核心觀念**：**DML（Data Manipulation Language）** 用於操作資料表內的紀錄，主要包含 `SELECT`、`INSERT INTO`、`UPDATE`、`DELETE` 四個指令。
+* **四大基礎語法與範例**：
+  1. **`SELECT`（查詢資料）**：
+     * **語法**：`SELECT 欄位1, 欄位2 FROM 資料表名稱 WHERE 篩選條件;`
+       > 若選取 2 個以上欄位，需以逗號 `,` 分隔。
+     * **範例 1**：查詢 `Marketing` 部門所有員工的姓名與薪資
+       ```sql
+       SELECT first_name, salary FROM employees WHERE department = 'Marketing';
+       ```
+     * **範例 2**：查詢 `userid` 為 `96134` 的員工所有欄位資料
+       > `*` 代表全部欄位
+       ```sql
+       SELECT * FROM employees WHERE userid = 96134;
+       ```
+  2. **`INSERT INTO`（新增資料）**：
+     * **語法**：`INSERT INTO 資料表名稱 (欄位1, 欄位2, 欄位3, ...) VALUES (值1, 值2, 值3, ...);`
+     * **範例**：新增一位名叫 Alice Chen、部門為 IT 的員工
+       ```sql
+       INSERT INTO employees (userid, first_name, last_name, department) VALUES (99999, 'Alice', 'Chen', 'IT');
+       ```
+  3. **`UPDATE`（修改資料）**：
+     * **語法**：`UPDATE 資料表名稱 SET 欄位 = 新數值 WHERE 篩選條件;`
+     * **範例**：將 `userid` 為 `89762` 的員工薪資修改為 `85000`
+       ```sql
+       UPDATE employees SET salary = 85000 WHERE userid = 89762;
+       ```
+  4. **`DELETE`（刪除資料）**：
+     * **語法**：`DELETE FROM 資料表名稱 WHERE 篩選條件;`
+     * **範例**：刪除 `userid` 為 `37648` 的員工資料
+       ```sql
+       DELETE FROM employees WHERE userid = 37648;
+       ```
