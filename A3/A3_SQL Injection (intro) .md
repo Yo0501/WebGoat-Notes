@@ -42,6 +42,24 @@
 > - `TRUNCATE`：一次清空整張資料表的所有資料，但保留空表結構（不支援 `WHERE`）。
 > - `DROP`：連同資料表結構與內容全部刪除。
 
+## 1-7 SQL 注入的後果（Consequences of SQL Injection）
+- **成功的 SQL 注入可以做到**：
+  - 讀取與修改資料庫中的敏感資料。
+  - 執行資料庫管理操作：關閉稽核（Auditing）或 **DBMS**、清空資料表與紀錄（Logs）、新增帳號。
+  - 讀取 DBMS 檔案系統中的特定檔案內容。
+  - 向底層作業系統（OS）下達指令。
+- **對系統與業務的衝擊**：
+  - **偽造身分（Spoof identity）**：不需知道密碼也能冒充他人登入。
+  - **竄改現有資料（Tamper with existing data）**。
+  - **否認性問題（Repudiation issues）**：例如撤銷交易、竄改帳戶餘額，或因紀錄被刪除而無法追查責任。
+  - **資料完全外洩（Complete disclosure）**。
+  - **資料毀損或服務無法使用（Unavailable）**。
+  - **取得資料庫伺服器管理員（Administrator）權限**。
+
+> **【補充】名詞說明**：
+> * `DBMS`（Database Management System）是指用來管理資料庫的軟體。
+> * **不可否認性（Non-repudiation）**：指系統能確保操作行為與交易紀錄無法被事後否認或刪除；一旦攻擊者透過 SQLi 清空日誌，就會破壞不可否認性，導致事後無法舉證。
+
 ## 1-2 什麼是 SQL（關聯式資料庫語言概述）
 * **SQL 定義**：SQL（Structured Query Language）是一種標準化程式語言，專門用來管理關聯式資料庫（RDBMS）並對其中的資料執行各種操作。
 * **資料庫結構階層**：
@@ -84,7 +102,7 @@
        ```sql
        DELETE FROM employees WHERE userid = 37648;
        ```
-> **補充 — DML 語法注意事項**
+> **【補充】DML 語法注意事項**
 > * **引號規則**：文字型別（String）的值必須加上單引號 `'`，數字型別（Numeric）則不用。
 > * **邏輯運算子**：多重篩選條件可使用 `AND`（且）或 `OR`（或）連接。
 > * **結束符號**：SQL 陳述句結尾通常加上分號 `;`。
