@@ -90,41 +90,50 @@
   2. 在 SQL 輸入框撰寫 `SELECT` 查詢語句（例如查詢 `employees` 表中對應姓名條件的紀錄）。
   3. 送出查詢，確認回傳結果符合題目要求並通關。
   
+## 1-3 DML 資料操作語言練習（Data Manipulation Language）
+- **目標**：熟悉 DML 常用指令（`SELECT`、`INSERT`、`UPDATE`、`DELETE`），依題目指示修改指定員工的部門或資料內容。
+- **原理**：
+  - DML（資料操作語言）用來操作資料表中的資料列，包含查詢（`SELECT`）、新增（`INSERT`）、修改（`UPDATE`）與刪除（`DELETE`）。
+  - 撰寫條件時：文字內容須加上單引號 `'`，數字不用；可用 `AND` / `OR` 串接條件；分號 `;` 代表指令結束；`-- `（或 `#`）代表註解。
+- **步驟**：
+  1. 閱讀題目需求（例如將指定員工的 `department` 改為 `Sales`）。
+  2. 使用 `UPDATE` 搭配 `SET` 與 `WHERE` 條件撰寫指令。
+  3. 送出執行後，確認資料修改成功即可通關。
 
-## 1-3 DML 語法詳解（資料操作指令）
-* **核心觀念**：**DML（Data Manipulation Language）** 用於操作資料表內的紀錄，主要包含 `SELECT`、`INSERT INTO`、`UPDATE`、`DELETE` 四個指令。
-* **四大基礎語法與範例**：
-  1. **`SELECT`（查詢資料）**：
-     * **語法**：`SELECT 欄位1, 欄位2 FROM 資料表名稱 WHERE 篩選條件;`
-       > 若選取 2 個以上欄位，需以逗號 `,` 分隔。
-     * **範例 1**：查詢 `Marketing` 部門所有員工的姓名與薪資
-       ```sql
-       SELECT first_name, salary FROM employees WHERE department = 'Marketing';
-       ```
-     * **範例 2**：查詢 `userid` 為 `96134` 的員工所有欄位資料
-       > `*` 代表全部欄位
-       ```sql
-       SELECT * FROM employees WHERE userid = 96134;
-       ```
-  2. **`INSERT INTO`（新增資料）**：
-     * **語法**：`INSERT INTO 資料表名稱 (欄位1, 欄位2, 欄位3, ...) VALUES (值1, 值2, 值3, ...);`
-     * **範例**：新增一位名叫 Alice Chen、部門為 IT 的員工
-       ```sql
-       INSERT INTO employees (userid, first_name, last_name, department) VALUES (99999, 'Alice', 'Chen', 'IT');
-       ```
-  3. **`UPDATE`（修改資料）**：
-     * **語法**：`UPDATE 資料表名稱 SET 欄位 = 新數值 WHERE 篩選條件;`
-     * **範例**：將 `userid` 為 `89762` 的員工薪資修改為 `85000`
-       ```sql
-       UPDATE employees SET salary = 85000 WHERE userid = 89762;
-       ```
-  4. **`DELETE`（刪除資料）**：
-     * **語法**：`DELETE FROM 資料表名稱 WHERE 篩選條件;`
-     * **範例**：刪除 `userid` 為 `37648` 的員工資料
-       ```sql
-       DELETE FROM employees WHERE userid = 37648;
-       ```
-> **【補充】DML 語法注意事項**
+>  **【補充】**
+>
+> **1. 常用 DML 語法**：
+> - **`SELECT`（查詢資料）**：
+>     * **語法**：`SELECT 欄位1, 欄位2 FROM 資料表名稱 WHERE 篩選條件;`
+>       > 若選取 2 個以上欄位，需以逗號 `,` 分隔。
+>     * **範例 1**：查詢 `Marketing` 部門所有員工的姓名與薪資
+>       ```sql
+>       SELECT first_name, salary FROM employees WHERE department = 'Marketing';
+>       ```
+>     * **範例 2**：查詢 `userid` 為 `96134` 的員工所有欄位資料
+>       > `*` 代表全部欄位
+>       ```sql
+>       SELECT * FROM employees WHERE userid = 96134;
+>       ```
+> - **`INSERT INTO`（新增資料）**：
+>     * **語法**：`INSERT INTO 資料表名稱 (欄位1, 欄位2, 欄位3, ...) VALUES (值1, 值2, 值3, ...);`
+>     * **範例**：新增一位名叫 Alice Chen、部門為 IT 的員工
+>       ```sql
+>       INSERT INTO employees (userid, first_name, last_name, department) VALUES (99999, 'Alice', 'Chen', 'IT');
+>       ```
+> - **`UPDATE`（修改資料）**：
+>     * **語法**：`UPDATE 資料表名稱 SET 欄位 = 新數值 WHERE 篩選條件;`
+>     * **範例**：將 `userid` 為 `89762` 的員工薪資修改為 `85000`
+>       ```sql
+>       UPDATE employees SET salary = 85000 WHERE userid = 89762;
+>       ```
+> - **`DELETE`（刪除資料）**：
+>     * **語法**：`DELETE FROM 資料表名稱 WHERE 篩選條件;`
+>     * **範例**：刪除 `userid` 為 `37648` 的員工資料
+>       ```sql
+>       DELETE FROM employees WHERE userid = 37648;
+>       ```
+> **2. DML 語法注意事項**
 > * **引號規則**：文字型別（String）的值必須加上單引號 `'`，數字型別（Numeric）則不用。
 > * **邏輯運算子**：多重篩選條件可使用 `AND`（且）或 `OR`（或）連接。
 > * **結束符號**：SQL 陳述句結尾通常加上分號 `;`。
