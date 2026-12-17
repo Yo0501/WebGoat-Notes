@@ -2,7 +2,7 @@
 ## 1-1 Concept & Goals（課程概念與學習目標）
 * **核心目標**：理解 SQL 的運作方式與基礎用法，並掌握 **SQL 注入（SQL Injection, SQLi）** 的攻擊原理與防禦概念。
 * **SQL 語法三大分類**：
-  * **DML（Data Manipulation Language，資料操作語言）**：負責資料的新增、查詢、修改與刪除（例：`SELECT`、`INSERT`、`UPDATE`、`DELETE`）。
+  * **DML（Data Manipulation Language，資料操作語言）**：負責資料的新增、查詢、修改與刪除（例：`SELECT` 查詢、`INSERT` 新增、`UPDATE` 修改、`DELETE` 刪除）。
   * **DDL（Data Definition Language，資料定義語言）**：負責定義與修改資料庫結構（例：`CREATE` 建立資料表、`ALTER` 修改結構、`DROP` 刪除整張表）。
   * **DCL（Data Control Language，資料控制語言）**：負責控制使用者的存取權限（例：`GRANT` 授予權限、`REVOKE` 撤銷權限）。
 * **資料型別（Data Types）與注入差異**：
