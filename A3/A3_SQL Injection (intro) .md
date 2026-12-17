@@ -181,3 +181,40 @@
 >    -- 直接刪除整張員工資料表（包含結構與所有資料）
 >    ```
 
+## 1-5 DCL 資料控制語言練習（Data Control Language）
+- **目標**：使用 DCL 指令授予指定使用者或群組對資料表的操作權限。
+- **原理**：
+  - **DCL（資料控制語言）**用來管理誰可以對資料庫進行何種操作，主要指令為 `GRANT`（授予）與 `REVOKE`（撤銷），可控制的權限包含 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 等。
+  - 若 SQL 注入成功執行 DCL 指令，會破壞系統的**機密性**與**可用性**。
+- **步驟**：
+  1. 確認題目要授權的資料表名稱與對象（例如將 `grant_rights` 資料表所有權限授予 `unauthorized_user`）。
+  2. 使用 `GRANT` 指令撰寫授權語句：
+     ```sql
+     GRANT ALL PRIVILEGES ON grant_rights TO unauthorized_user;
+     ```
+  3. 送出執行後，確認權限變更完成即可通關。
+
+> **【補充】常用 DCL 語法**：
+> - **授予權限 `GRANT`**：
+>    * 語法格式：`GRANT 權限種類 ON 資料表名 TO 使用者帳號;`[cite: 2]
+>    * 常見三種授權層級（單一特定權限、一次給多種權限、給予全部最高權限）：
+>      ```sql
+>      -- 1. 只給特定權限（授權實習生僅能查詢）：
+>      GRANT SELECT ON employees TO intern_user;
+>
+>      -- 2. 一次給多種權限（授權 HR 管理員查詢與新增）：
+>      GRANT SELECT, INSERT ON employees TO hr_admin;
+>
+>      -- 3. 給予全部最高權限（授權 user 擁有該表所有權限）：
+>      GRANT ALL PRIVILEGES ON employees TO user;
+>      ```
+> - **撤銷權限 `REVOKE`**：
+>    * 語法格式：`REVOKE 權限種類 ON 資料表名 FROM 使用者帳號;`
+>    * 常見兩種撤銷方式（收回特定權限、收回全部權限）：
+>      ```sql
+>      -- 1. 收回特定權限（撤銷實習生的查詢權限）：
+>      REVOKE SELECT ON employees FROM intern_user;
+>
+>      -- 2. 收回全部權限（撤銷 user 的所有權限）：
+>      REVOKE ALL ON employees FROM user;
+>      ```
