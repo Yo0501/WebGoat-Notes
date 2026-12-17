@@ -138,3 +138,46 @@
 > * **邏輯運算子**：多重篩選條件可使用 `AND`（且）或 `OR`（或）連接。
 > * **結束符號**：SQL 陳述句結尾通常加上分號 `;`。
 > * **註解符號**：單行註解使用 `--`（部分資料庫如 MySQL 也支援 `#`）。
+
+## 1-4 DDL 資料定義語言練習（Data Definition Language）
+- **目標**：使用 DDL 指令修改資料庫結構（例如在指定資料表中新增欄位）。
+- **原理**：
+  - DDL（資料定義語言）用來定義與修改資料庫結構（如 tables、indexes、views、relationships、triggers 等），主要指令為 `CREATE`、`ALTER`、`DROP`。
+  - 若 SQL 注入成功執行 DDL 指令，會直接破壞系統的**可用性**與**完整性**。
+- **步驟**：
+  1. 閱讀題目要求新增的資料表與欄位名稱（例如在 `employees` 表新增 `phone` 欄位）。
+  2. 使用 `ALTER TABLE` 搭配 `ADD` 指定欄位名稱與資料型態。
+  3. 送出執行，確認欄位建立成功即可通關。
+
+> **【補充】**
+>
+>  **1. 常見欄位定義與約束條件**：
+>   * `varchar(長度)`：可變長度字串型態，限制最多儲存的字元數（例如姓名、手機號碼等；若是純數字運算則使用 `int`）。
+>   * `not null`：限制條件，規定該欄位不可為空值（必填）。
+>   * `primary key`：主鍵限制，確保該欄位的值在整張表中唯一且不可重複（例如 `userid`）。
+>  
+> **2. 常用 DDL 語法**：
+> -  **建立資料表 `CREATE TABLE`**：
+>    ```sql
+>    CREATE TABLE 資料表名 (
+>        欄位1 varchar(長度) not null primary key,
+>        欄位2 varchar(長度)
+>    );
+>    -- 建立一張新資料表，包含欄位 1（必填主鍵）與欄位 2
+>    ```
+> - **修改資料表結構 `ALTER TABLE`**（搭配 `ADD` 新增欄位或 `DROP COLUMN` 刪除欄位）：
+>    ```sql
+>    -- 新增欄位：
+>    ALTER TABLE employees ADD email varchar(50);
+>    -- 於員工資料表中新增 email 欄位（上限 50 字元）
+>
+>    -- 刪除欄位：
+>    ALTER TABLE employees DROP COLUMN email;
+>    -- 於員工資料表中刪除 email 欄位
+>    ```
+> - **刪除整張資料表 `DROP TABLE`**：
+>    ```sql
+>    DROP TABLE employees;
+>    -- 直接刪除整張員工資料表（包含結構與所有資料）
+>    ```
+
