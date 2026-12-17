@@ -188,10 +188,7 @@
   - 若 SQL 注入成功執行 DCL 指令，會破壞系統的**機密性**與**可用性**。
 - **步驟**：
   1. 確認題目要授權的資料表名稱與對象（例如將 `grant_rights` 資料表所有權限授予 `unauthorized_user`）。
-  2. 使用 `GRANT` 指令撰寫授權語句：
-     ```sql
-     GRANT ALL PRIVILEGES ON grant_rights TO unauthorized_user;
-     ```
+  2. 使用 `GRANT` 指令撰寫授權語句。
   3. 送出執行後，確認權限變更完成即可通關。
 
 > **【補充】常用 DCL 語法**：
@@ -218,3 +215,41 @@
 >      -- 2. 收回全部權限（撤銷 user 的所有權限）：
 >      REVOKE ALL ON employees FROM user;
 >      ```
+
+## 1-9 字串型 SQL 注入練習（Try It! String SQL injection）
+- **目標**：在不知道任何特定使用者姓名的情況下，透過字串型 SQL 注入撈出 `user_data` 資料表中的所有使用者清單。
+- **原理**：
+  - 後端程式碼直接將使用者輸入的 `lastName` 變數拼接到 SQL 查詢字串中：
+    ```java
+    "SELECT * FROM user_data WHERE first_name = 'John' AND last_name = '" + lastName + "'";
+    ```
+  - 因為輸入值被包在單引號 `'` 裡面，只要在條件中加入永遠為真的邏輯判斷（例如 `or '1' = '1`），並妥善處理單引號閉合，就能讓整段 `WHERE` 條件恆成立，一次回傳所有資料。
+  - 在 SQL 運算優先順序中，`AND` 高於 `OR`，因此組裝後的查詢會被解讀為 `(first_name = 'John' AND last_name = 'Smith') OR '1' = '1'`，前面的 `first_name = 'John'` 條件會被 `OR` 繞過。
+- **步驟**：
+  1. 在頁面提供的下拉選單組合出注入條件（對應 `SELECT * FROM user_data WHERE first_name = 'John' AND last_name = '[欄位1] [欄位2] [欄位3]'`）：
+     - **第一個選單**：選擇 `Smith'`（閉合前段的左單引號）
+     - **第二個選單**：選擇 `or`
+     - **第三個選單**：選擇 `'1' = '1`（保留最後不加右單引號，交給系統原本句尾的單引號閉合）
+  2. 點擊 **`Get Account Info`** 送出查詢，成功列出所有使用者資料即可通關。
+
+  ## 1-10 數值型 SQL 注入練習（Try It! Numeric SQL injection）
+- **目標**：測試兩個輸入欄位，找出其中存在 SQL 注入漏洞的欄位，並透過數值型 SQL 注入取得 `user_data` 資料表中的所有資料。
+- **原理**：
+  - 後端程式碼直接以數值方式拼接 `Login_Count` 與 `User_ID` 兩個欄位，**不使用單引號 `'`**：
+    ```java
+    "SELECT * FROM user_data WHERE login_count = " + Login_Count + " AND userid = " + User_ID;
+    ```
+  - 由於是**數值型注入（Numeric SQL Injection）**，注入內容不需要用單引號閉合，可以直接輸入數字加上 `OR 1=1`。
+  - 題目提示只有其中一個欄位可被注入（`Login_Count` 在後端有進行檢查或轉型，只有 **`User_Id`** 沒有做好防護）。
+- **步驟**：
+  1. 在 **`Login_Count`** 欄位輸入任意合法數字（例如 `1`）。
+  2. 在 **`User_Id`** 欄位輸入注入條件：
+     ```sql
+     1 OR 1=1
+     ```
+     實際組裝後的 SQL 指令會變成：
+     ```sql
+     SELECT * FROM user_data WHERE login_count = 1 AND userid = 1 OR 1=1;
+     ```
+     因為 `OR 1=1` 永遠為真，能繞過前面的 `AND` 限制，回傳整張資料表的所有紀錄。
+  3. 點擊 **`Get Account Info`** 送出，成功取得全部使用者資料即可通關。
