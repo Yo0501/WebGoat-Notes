@@ -1,5 +1,5 @@
 # A3_SQL Injection (intro)（SQL 注入基礎）
-## 1-1 Concept & Goals（課程概念與學習目標）
+## 1-1 課程概念與學習目標（Concept & Goals）
 * **核心目標**：理解 SQL 的運作方式與基礎用法，並掌握 **SQL 注入（SQL Injection, SQLi）** 的攻擊原理與防禦概念。
 * **SQL 語法三大分類**：
   * **DML（Data Manipulation Language，資料操作語言）**：負責資料的新增、查詢、修改與刪除（例：`SELECT` 查詢、`INSERT` 新增、`UPDATE` 修改、`DELETE` 刪除）。
@@ -36,7 +36,6 @@
     SELECT * FROM users WHERE name = 'Smith'; DROP TABLE users; TRUNCATE audit_log;--'
     ```
     （一次串接多個指令，刪除資料表並清空操作紀錄。）
-
 > **【補充】`DELETE` vs. `TRUNCATE` vs. `DROP` 差異**：
 > - `DELETE`：一筆一筆刪除資料，可搭配 `WHERE`，會保留刪除紀錄。
 > - `TRUNCATE`：一次清空整張資料表的所有資料，但保留空表結構（不支援 `WHERE`）。
@@ -55,19 +54,42 @@
   - **資料完全外洩（Complete disclosure）**。
   - **資料毀損或服務無法使用（Unavailable）**。
   - **取得資料庫伺服器管理員（Administrator）權限**。
-
 > **【補充】名詞說明**：
 > * `DBMS`（Database Management System）是指用來管理資料庫的軟體。
 > * **不可否認性（Non-repudiation）**：指系統能確保操作行為與交易紀錄無法被事後否認或刪除；一旦攻擊者透過 SQLi 清空日誌，就會破壞不可否認性，導致事後無法舉證。
 
-## 1-2 什麼是 SQL（關聯式資料庫語言概述）
-* **SQL 定義**：SQL（Structured Query Language）是一種標準化程式語言，專門用來管理關聯式資料庫（RDBMS）並對其中的資料執行各種操作。
-* **資料庫結構階層**：
-  * **Database（資料庫）** $\rightarrow$ 包含多張 **Tables（資料表）**。
-  * **Row（列）**：代表資料表中的一筆完整紀錄（例如：一位員工的資料）。
-  * **Column（欄）**：代表資料表中的各項屬性欄位（例如：姓名、部門、薪資）。
-  * **Index（索引）**：可針對特定欄位建立索引，以提高資料查詢的效率。
-> 本頁僅為觀念介紹，無實作練習題（可嘗試利用 SQL 三大類指令操作資料庫）。
+## 1-8 SQL 注入的嚴重度（Severity of SQL Injection）
+- **影響嚴重度的因素**：
+  - 攻擊者的技術與想像力。
+  - **縱深防禦對策（Defense in depth）**：包含輸入驗證（Input validation）與**最小權限原則（Least privilege）**。
+  - 底層使用的資料庫技術。
+- **並非所有資料庫都支援指令串接（Command Chaining）**：
+  - 例如 Microsoft Access、MySQL Connector/J 與 C、Oracle，預設不允許在單次請求中連續執行多條 SQL 指令。
+- **常見於較舊的開發語言與程式**：
+  - 如 PHP、Classic ASP、ColdFusion 或早期未支援**參數化查詢（Parameterized Queries）／預處理語句（Prepared Statements）**的舊程式碼。
+- **不同資料庫的風險權限不同**：
+  - 例如 Microsoft SQL Server 若啟用命令列功能（如 `master.dbo.xp_cmdshell`）或登錄檔操作函式，風險最為嚴重。
+> **【補充】兩大核心防禦觀念（對齊 A2 用語）**：
+> - **參數化查詢（Parameterized Queries）／預處理語句（Prepared Statements）**：使用佔位符（如 `?`）將使用者輸入當作純文字處理，絕不與 SQL 指令混淆。
+> - **最小權限原則（Least Privilege）**：網站連線資料庫的帳號只給予必要權限（例如只需要查詢 `SELECT`，就不給予刪除資料表 `DROP` 的權限）。
+
+# 題目
+
+## 1-2 SQL 基礎與資料表查詢
+- **目標**：了解關聯式資料庫與資料表的結構，並使用 `SELECT` 指令查詢題目指定的員工資料（例如查詢 `Bob Franco` 的部門）。
+- **原理**：
+  - **SQL** 是一種用來管理關聯式資料庫，並對其中資料進行操作的標準化程式語言。
+  * **資料庫結構階層**：
+    * **Database（資料庫）** $\rightarrow$ 包含多張 **Tables（資料表）**。
+    * **Row（列）**：代表資料表中的一筆完整紀錄（例如：一位員工的資料）。
+    * **Column（欄）**：代表資料表中的各項屬性欄位（例如：姓名、部門、薪資）。
+    * **Index（索引）**：可針對特定欄位建立索引，以提高資料查詢的效率。
+  - 可透過 SQL 三大類指令（DML、DDL、DCL）操作資料。
+- **步驟**：
+  1. 閱讀題目指定要查詢的目標員工姓名與欄位（例如部門名稱）。
+  2. 在 SQL 輸入框撰寫 `SELECT` 查詢語句（例如查詢 `employees` 表中對應姓名條件的紀錄）。
+  3. 送出查詢，確認回傳結果符合題目要求並通關。
+  
 
 ## 1-3 DML 語法詳解（資料操作指令）
 * **核心觀念**：**DML（Data Manipulation Language）** 用於操作資料表內的紀錄，主要包含 `SELECT`、`INSERT INTO`、`UPDATE`、`DELETE` 四個指令。
