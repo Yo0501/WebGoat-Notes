@@ -1,6 +1,6 @@
-# A3_SQL Injection (intro) 
-## 1-1 單元目標、SQL 語法分類與資安三大核心
-* **單元核心目標**：理解 SQL 的運作方式與基礎用法，並掌握 **SQL 注入（SQL Injection, SQLi）** 的攻擊原理與防禦概念。
+# A3_SQL Injection (intro)（SQL 注入基礎）
+## 1-1 Concept & Goals（課程概念與學習目標）
+* **核心目標**：理解 SQL 的運作方式與基礎用法，並掌握 **SQL 注入（SQL Injection, SQLi）** 的攻擊原理與防禦概念。
 * **SQL 語法三大分類**：
   * **DML（Data Manipulation Language，資料操作語言）**：負責資料的新增、查詢、修改與刪除（例：`SELECT`、`INSERT`、`UPDATE`、`DELETE`）。
   * **DDL（Data Definition Language，資料定義語言）**：負責定義與修改資料庫結構（例：`CREATE` 建立資料表、`ALTER` 修改結構、`DROP` 刪除整張表）。
@@ -12,6 +12,35 @@
 * **資安三大核心（CIA Triad）**：
   * **機密性（Confidentiality）**、**完整性（Integrity）**、**可用性（Availability）**。
   * 一旦發生嚴重的 SQL 注入漏洞，攻擊者可能同時破壞這三大核心防線。
+
+## 1-6 什麼是 SQL 注入（What is SQL Injection）
+- **核心觀念**：SQL 注入（SQLi）是網頁攻擊中最常見的手法之一。當網站未妥善過濾使用者輸入（例如未處理單引號 `'` 或註解符號 `--`），攻擊者就能在與後端溝通的輸入框中插入惡意程式碼，進而操縱原本的 SQL 語句。
+- **常見拼接漏洞範例**：
+  ```java
+  SELECT * FROM users WHERE name = '" + username + "'
+  ```
+  - **正常輸入** `Smith`：
+    ```sql
+    SELECT * FROM users WHERE name = 'Smith'
+    ```
+  - **永遠成立條件** `Smith' OR '1'='1`：
+    ```sql
+    SELECT * FROM users WHERE name = 'Smith' OR '1'='1'
+    ```
+  - **搭配註解截斷** `Smith' OR 1=1;--`：
+    ```sql
+    SELECT * FROM users WHERE name = 'Smith' OR 1=1;--'
+    ```
+  - **查詢串接（Query Chaining）** `Smith'; DROP TABLE users; TRUNCATE audit_log;--`：
+    ```sql
+    SELECT * FROM users WHERE name = 'Smith'; DROP TABLE users; TRUNCATE audit_log;--'
+    ```
+    （一次串接多個指令，刪除資料表並清空操作紀錄。）
+
+> **【補充】`DELETE` vs. `TRUNCATE` vs. `DROP` 差異**：
+> - `DELETE`：一筆一筆刪除資料，可搭配 `WHERE`，會保留刪除紀錄。
+> - `TRUNCATE`：一次清空整張資料表的所有資料，但保留空表結構（不支援 `WHERE`）。
+> - `DROP`：連同資料表結構與內容全部刪除。
 
 ## 1-2 什麼是 SQL（關聯式資料庫語言概述）
 * **SQL 定義**：SQL（Structured Query Language）是一種標準化程式語言，專門用來管理關聯式資料庫（RDBMS）並對其中的資料執行各種操作。
